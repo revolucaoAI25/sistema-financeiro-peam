@@ -1,0 +1,22 @@
+{
+  "escritorio": { "escritorio_nome": "Escritório Exemplo", "parceiro_nome": "Escritório Parceiro", "dia_pagamento": 10 },
+  "profissionais": [
+    { "sigla": "AA", "nome": "Dra. Sócia Exemplo", "tipo": "socio", "salario": 1000, "inss": 100, "tarifa": 10, "grupo_pagamento": "Sócios", "parcelas_pagamento": 3, "ordem": 1 },
+    { "sigla": "BB", "nome": "Dr. Advogado Exemplo", "tipo": "advogado", "salario": 1000, "ordem": 2 },
+    { "sigla": "CC", "nome": "Advogada com percentual fixo", "aplica_reserva": false, "aplica_fator": false, "ordem": 3 }
+  ],
+  "caixinhas": [
+    { "sigla": "CX", "cotas": [{ "desde": "2020-01", "partes": { "BB": 0.6, "CC": 0.4 } }] },
+    { "sigla": "CXP", "cotas": [{ "desde": "2020-01", "partes": { "BB": 1 } }] }
+  ],
+  "contas": [
+    { "nome": "Conta principal", "tipo": "corrente", "banco": "Banco", "agencia": "0000", "numero": "00000-0", "saldo_inicial": 0, "data_saldo": "2027-01-01", "ordem": 1 },
+    { "nome": "Conta de custas", "tipo": "custas", "data_saldo": "2027-01-01", "ordem": 2 },
+    { "nome": "Caixa em dinheiro", "tipo": "caixa", "data_saldo": "2027-01-01", "ordem": 3 }
+  ],
+  "recorrentes": [{ "descricao": "Condomínio", "categoria": "Condomínio", "valor": 100, "valor_parceiro": 40, "dia_vencimento": 5, "inicio": "2027-01-01" }],
+  "repasses": [{ "cliente": "TRECHO DO NOME DO CLIENTE", "favorecido": "Quem indicou", "tipo": "percentual", "percentual": 0.2 }],
+  "junto_salario": [{ "cliente": "TRECHO DO NOME", "sigla": "AA" }],
+  "apelidos": { "SOCIA": "AA" },
+  "siglas_ignoradas": ["ESC"]
+}
