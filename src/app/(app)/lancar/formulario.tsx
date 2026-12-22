@@ -68,7 +68,7 @@ export function FormularioRecebimento({ inicial, clientes, contratos, titulos, n
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_21rem]">
         <div className="space-y-4">
           <div className="cartao p-5">
-            {f.linha_texto && <p className="mb-4 rounded-md bg-verde-claro px-3 py-2 text-sm text-verde">Vindo do extrato: {f.linha_texto}</p>}
+            {f.linha_texto && <p className="mb-4 rounded-md bg-marca-claro px-3 py-2 text-sm text-marca">Vindo do extrato: {f.linha_texto}</p>}
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo rotulo="Cliente" className="sm:col-span-2">
                 <Escolha opcoes={clientes.map((x) => ({ valor: x.id, texto: x.nome, detalhe: documento(x.documento) }))} valor={f.cliente_id} aoEscolher={escolherCliente} dica="Digite o nome, CPF ou CNPJ" autoFocus={!f.cliente_id} />
@@ -84,13 +84,13 @@ export function FormularioRecebimento({ inicial, clientes, contratos, titulos, n
                 <legend className="mb-1 text-[13px] font-medium text-texto">Qual parcela foi paga?</legend>
                 <div className="max-h-60 divide-y divide-linha/70 overflow-y-auto rounded-md border border-linha">
                   {meusTitulos.map((t) => (
-                    <label key={t.id} className={clsx("flex cursor-pointer items-center gap-3 px-3 py-2 text-sm", f.titulo_id === t.id ? "bg-verde-claro" : "hover:bg-fundo")}>
-                      <input type="radio" name="parcela" className="accent-verde" checked={f.titulo_id === t.id} onChange={() => mudar(aplicarTitulo(t))} />
+                    <label key={t.id} className={clsx("flex cursor-pointer items-center gap-3 px-3 py-2 text-sm", f.titulo_id === t.id ? "bg-marca-claro" : "hover:bg-fundo")}>
+                      <input type="radio" name="parcela" className="accent-marca" checked={f.titulo_id === t.id} onChange={() => mudar(aplicarTitulo(t))} />
                       <span className="min-w-0 flex-1">{t.referencia}<span className={clsx("block text-xs", t.situacao === "atrasado" ? "text-perigo" : "text-apagado")}>Vence em {fdata(t.vencimento)}{t.nota_numero && ` · NF ${t.nota_numero}`}</span></span>
                       <span className="font-medium tabular-nums">{reais(t.saldo)}</span>
                     </label>
                   ))}
-                  <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-fundo"><input type="radio" name="parcela" className="accent-verde" checked={!f.titulo_id} onChange={() => mudar({ titulo_id: "" })} />Nenhuma destas (êxito, sucumbência ou avulso)</label>
+                  <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-fundo"><input type="radio" name="parcela" className="accent-marca" checked={!f.titulo_id} onChange={() => mudar({ titulo_id: "" })} />Nenhuma destas (êxito, sucumbência ou avulso)</label>
                 </div>
               </fieldset>
             )}
@@ -108,7 +108,7 @@ export function FormularioRecebimento({ inicial, clientes, contratos, titulos, n
             <h2 className="mb-3 text-[15px] font-semibold">Nota fiscal</h2>
             <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
               {([["nota", "Tem nota"], ["recibo", "Só recibo"], ["depois", "Emitir depois"]] as const).map(([v, t]) => (
-                <label key={v} className="flex items-center gap-2"><input type="radio" name="comprovante" value={v} className="accent-verde" checked={f.comprovante === v} onChange={() => mudar({ comprovante: v })} />{t}</label>
+                <label key={v} className="flex items-center gap-2"><input type="radio" name="comprovante" value={v} className="accent-marca" checked={f.comprovante === v} onChange={() => mudar({ comprovante: v })} />{t}</label>
               ))}
             </div>
             {f.comprovante === "nota" && (

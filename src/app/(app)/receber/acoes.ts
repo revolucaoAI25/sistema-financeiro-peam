@@ -1,6 +1,8 @@
 "use server";
 
 import { Aviso, c, conferir, executar, ler, z, type Resultado } from "@/lib/acao";
+import { receberPeloContrato } from "@/lib/extrato-servidor";
+import { plural } from "@/lib/formato";
 import { configuracao, uma } from "@/lib/dados";
 import { emailConfigurado, enviarEmail, enviarWhatsapp, whatsappConfigurado, type Anexo } from "@/lib/envio";
 import { linkEmail, linkWhatsapp } from "@/lib/mensagens";
@@ -78,5 +80,21 @@ export async function cancelarTitulo(_: Resultado, form: FormData) {
     const d = ler(id.extend({ cancelado: c.marcado }), form);
     conferir(await db.from("titulos").update({ cancelado: d.cancelado }).eq("id", d.id));
     return d.cancelado ? "Parcela cancelada. Ela não será mais cobrada." : "Parcela reaberta.";
+  });
+}
+
+/** Baixa de várias parcelas de uma vez, cada uma com a divisão do seu contrato. */
+export async function receberVarias(_: Resultado, form: FormData) {
+  return executar("lancar", async (db) => {
+    const d = ler(z.object({ ids: z.string().transform((t) => t.split(",").filter(Boolean)).pipe(z.array(z.uuid()).min(1, "Marque pelo menos uma parcela.").max(200)), data: c.data("data do recebimento"), conta_id: c.id("conta") }), form);
+    const ts = conferir(await db.from("v_titulos").select("id, cliente, cliente_id, contrato_id, saldo").in("id", d.ids).in("situacao", ["aberto", "parcial", "atrasado"])) as { id: string; cliente: string; cliente_id: string; contrato_id: string | null; saldo: number }[];
+    let feitas = 0;
+    const erros: string[] = [];
+    for (const t of ts) {
+      try { await receberPeloContrato(db, { cliente_id: t.cliente_id, contrato_id: t.contrato_id, titulo_id: t.id, conta_id: d.conta_id, data: d.data, valor: t.saldo }); feitas++; }
+      catch (e) { if (!(e instanceof Aviso)) throw e; erros.push(`${t.cliente}: ${e.message}`); }
+    }
+    if (!feitas) throw new Aviso(erros[0] ?? "Estas parcelas já foram pagas.");
+    return `${plural(feitas, "recebimento lançado", "recebimentos lançados")}.${erros.length ? ` Não entraram: ${erros.join("; ")}` : ""}`;
   });
 }

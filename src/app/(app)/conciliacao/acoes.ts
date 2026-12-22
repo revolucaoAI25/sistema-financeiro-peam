@@ -1,61 +1,37 @@
 "use server";
 
 import { Aviso, c, conferir, executar, ler, z, type Resultado } from "@/lib/acao";
-import { todas } from "@/lib/dados";
-import { digitos, reais, somaDias } from "@/lib/formato";
-import { sugerir, type LinhaBanco } from "@/lib/conciliacao";
-import { ehAplicacaoAutomatica, lerOfx } from "@/lib/ofx";
-import type { banco } from "@/lib/supabase/servidor";
-import type { Movimento } from "@/lib/tipos";
+import { categorias } from "@/lib/dados";
+import { aplicar, pendentesDa } from "@/lib/extrato-servidor";
+import { dataCurta, plural, reais } from "@/lib/formato";
+import { chaveProposta, propor } from "@/lib/propostas";
 
-type Db = Awaited<ReturnType<typeof banco>>;
+const Itens = z.array(z.object({ linha: z.uuid(), chave: z.string().max(4000).optional(), cliente_id: z.uuid().optional(), categoria_id: z.uuid().optional(), descricao: z.string().trim().min(1, "Descreva a despesa.").max(300).optional() })).min(1, "Marque pelo menos uma linha.").max(400);
 
-/** Linhas do banco sem par e lançamentos ainda livres da mesma conta. */
-async function pendentes(db: Db, conta: string) {
-  const linhas = await todas<LinhaBanco & { movimentos: { id: string }[] }>((a, b) => db.from("extrato_linhas").select("id, data, valor, historico, movimentos(id)").eq("conta_id", conta).eq("ignorado", false).order("data").order("id").range(a, b));
-  const livres = linhas.filter((l) => !l.movimentos.length);
-  if (!livres.length) return { livres, movimentos: [] as Movimento[] };
-  const movimentos = await todas<Movimento>((a, b) => db.from("movimentos").select("*").eq("conta_id", conta).is("extrato_linha_id", null).gte("data", somaDias(livres[0].data, -10)).order("data").order("id").range(a, b));
-  return { livres, movimentos };
-}
-
-async function conciliarCertas(db: Db, conta: string) {
-  const { livres, movimentos } = await pendentes(db, conta);
-  let feitas = 0;
-  for (const [linha, s] of sugerir(livres, movimentos)) {
-    if (s.confianca !== "certa") continue;
-    conferir(await db.rpc("conciliar", { p_linha: linha, p_movimentos: s.movimentos }));
-    feitas++;
-  }
-  return feitas;
-}
-
-export async function importarExtrato(_: Resultado, form: FormData) {
+/**
+ * Confirma várias linhas do extrato de uma vez. A proposta é refeita aqui no servidor: se algo mudou
+ * desde que a tela abriu, a linha é pulada em vez de gravar algo diferente do que a pessoa viu.
+ */
+export async function confirmarPropostas(_: Resultado, form: FormData) {
   return executar("lancar", async (db) => {
-    const { conta_id } = ler(z.object({ conta_id: c.id("conta") }), form);
-    const arquivo = form.get("arquivo");
-    if (!(arquivo instanceof File) || !arquivo.size) throw new Aviso("Escolha o arquivo OFX baixado do banco.");
-    let ofx;
-    try { ofx = lerOfx(await arquivo.arrayBuffer()); } catch (e) { throw new Aviso(e instanceof Error ? e.message : "Arquivo inválido."); }
-    if (!ofx.linhas.length) throw new Aviso("O arquivo não tem nenhum lançamento. Confira o período escolhido no banco.");
-    const conta = conferir(await db.from("contas").select("nome, numero").eq("id", conta_id).single())!;
-    const [noArquivo, cadastrada] = [digitos(ofx.conta), digitos(conta.numero)];
-    if (noArquivo && cadastrada && !noArquivo.includes(cadastrada.replace(/^0+/, "")) && !cadastrada.includes(noArquivo.replace(/^0+/, "")) && !noArquivo.includes(cadastrada.replace(/^0+/, "").slice(0, -1)))
-      throw new Aviso(`Este extrato é da conta ${ofx.conta}, e você escolheu ${conta.nome} (${conta.numero}).`);
-    const linhas = ofx.linhas.map((l) => ({ ...l, conta_id, ...(ehAplicacaoAutomatica(l.historico) ? { ignorado: true, motivo: "Aplicação automática" } : {}) }));
-    const novas = conferir(await db.from("extrato_linhas").upsert(linhas, { onConflict: "conta_id,identificador", ignoreDuplicates: true }).select("id"))?.length ?? 0;
-    // O OFX original fica guardado para ir no pacote da contabilidade.
-    const datas = linhas.map((l) => l.data).sort();
-    const { error } = await db.storage.from("documentos").upload(`extratos/${conta_id}/${datas[0]}_${datas.at(-1)}_${Date.now()}.ofx`, await arquivo.arrayBuffer(), { contentType: "application/octet-stream" });
-    if (error) console.error("não guardou o OFX", error.message);
-    const feitas = await conciliarCertas(db, conta_id);
-    return { ok: `${novas} linhas novas${novas < linhas.length ? ` (${linhas.length - novas} já estavam aqui)` : ""}. ${feitas} conciliadas sozinhas.`, ir: `/conciliacao?conta=${conta_id}` };
-  });
-}
-export async function conciliarAutomatico(_: Resultado, form: FormData) {
-  return executar("lancar", async (db) => {
-    const n = await conciliarCertas(db, ler(z.object({ conta_id: c.id("conta") }), form).conta_id);
-    return n ? `${n} linhas conciliadas.` : "Nenhum par certo encontrado. Confira as sugestões uma a uma.";
+    const { conta_id, itens } = ler(z.object({ conta_id: c.id("conta"), itens: z.string().transform((t) => JSON.parse(t)).pipe(Itens) }), form);
+    const conta = conferir(await db.from("contas").select("id, tipo").eq("id", conta_id).single())!;
+    const { linhas, contexto } = await pendentesDa(db, conta);
+    const propostas = propor(linhas, contexto);
+    const diretas = propor(linhas.filter((l) => itens.some((i) => i.linha === l.id && i.cliente_id)), contexto, new Map(itens.flatMap((i) => (i.cliente_id ? [[i.linha, i.cliente_id] as [string, string]] : []))));
+    let feitas = 0, mudaram = 0;
+    const erros: string[] = [];
+    for (const i of itens) {
+      const l = linhas.find((x) => x.id === i.linha);
+      let p = i.cliente_id ? diretas.get(i.linha) : propostas.get(i.linha);
+      if (i.categoria_id && l && l.valor < 0) p = { tipo: "despesa", confianca: "certa", texto: "", motivo: "", descricao: i.descricao ?? l.historico, fornecedor: null, categoria_id: i.categoria_id, parte_parceiro: (await categorias()).find((x) => x.id === i.categoria_id)?.percentual_parceiro ?? 0 };
+      else if (p && !i.cliente_id && chaveProposta(p) !== i.chave) p = undefined;
+      if (!l || !p) { mudaram++; continue; }
+      try { await aplicar(db, l, p); feitas++; } catch (e) { if (!(e instanceof Aviso)) console.error(e); erros.push(`${dataCurta(l.data)}, ${reais(l.valor)}: ${e instanceof Aviso ? e.message : "não foi possível lançar"}`); }
+    }
+    const resto = [mudaram > 0 && `${plural(mudaram, "linha mudou", "linhas mudaram")} enquanto a tela estava aberta; confira de novo.`, ...erros.slice(0, 4)].filter(Boolean).join(" ");
+    if (!feitas) throw new Aviso(resto || "Nada foi lançado.");
+    return `${plural(feitas, "linha resolvida", "linhas resolvidas")}.${resto ? ` ${resto}` : ""}`;
   });
 }
 export async function conciliarLinha(_: Resultado, form: FormData) {

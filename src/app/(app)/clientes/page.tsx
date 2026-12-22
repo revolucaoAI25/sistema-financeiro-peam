@@ -46,7 +46,7 @@ export default async function Pagina({ searchParams }: PageProps<"/clientes">) {
                 <tr key={c.id}>
                   <td><Link className="elo" href={`/clientes/${c.id}`}>{c.nome}</Link><span className="block text-xs text-apagado">{documento(c.documento) || "Sem CPF/CNPJ"}</span></td>
                   <td><Etiqueta>{AREAS[c.area]}</Etiqueta></td>
-                  <td className="text-texto">{c.whatsapp ? telefone(c.whatsapp) : c.email ?? <span className="text-latao">Sem contato</span>}</td>
+                  <td className="text-texto">{c.whatsapp ? telefone(c.whatsapp) : c.email ?? <span className="text-aviso">Sem contato</span>}</td>
                   <td className="num">{c.contratos.filter((k) => k.status === "ativo").length}</td>
                   <td className="num">{devendo.has(c.id) ? <span className="font-medium text-perigo">{reais(devendo.get(c.id))}</span> : <span className="text-apagado">Em dia</span>}</td>
                 </tr>

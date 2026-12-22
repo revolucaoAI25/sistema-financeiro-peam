@@ -9,9 +9,9 @@ import { emailConfigurado, whatsappConfigurado } from "@/lib/envio";
 import { data, documento, fimDoMes, hoje, lerMes, mesAtual, mesCurto, nomeMes, reais, semAcento, somaMes, soma } from "@/lib/formato";
 import { exigirUsuario, podeLancar } from "@/lib/sessao";
 import { banco } from "@/lib/supabase/servidor";
-import type { Nota, Recebimento, Titulo } from "@/lib/tipos";
+import type { Cliente, Nota, Recebimento, Titulo } from "@/lib/tipos";
 import { cancelarNota, marcarRecibo } from "./acoes";
-import { RegistrarNota } from "./registrar";
+import { EmitirNota, type Tomador } from "./registrar";
 
 export const metadata: Metadata = { title: "Notas fiscais" };
 
@@ -34,11 +34,14 @@ export default async function Pagina({ searchParams }: PageProps<"/notas">) {
   const faltando = numeros.length ? Array.from({ length: Math.min(500, numeros[numeros.length - 1] - numeros[0]) }, (_, i) => numeros[0] + i).filter((n) => !numeros.includes(n) && !notas.some((x) => x.numero === String(n))) : [];
   const docs = paraEnviar.length && aba === "enviar" ? linhas<DocumentoAnexo>(await db.from("documentos").select("id, cliente_id, nome, tipo, criado_em").in("cliente_id", [...new Set(paraEnviar.map((t) => t.cliente_id))]).order("criado_em", { ascending: false }).limit(1000)) : [];
   const pode = podeLancar(u);
+  const aEmitir = [...new Set([...fila, ...semNota].map((x) => x.cliente_id))];
+  const cadastros = aba === "emitir" && aEmitir.length ? linhas<Cliente>(await db.from("clientes").select("*").in("id", aEmitir.slice(0, 300))) : [];
+  const tomador = (id: string): Tomador => { const c = cadastros.find((x) => x.id === id); return { documento: c?.documento ?? null, email: c?.email ?? null, endereco: c?.endereco ? [c.endereco, c.cidade && `${c.cidade}${c.uf ? `/${c.uf}` : ""}`, c.cep && `CEP ${c.cep}`].filter(Boolean).join(", ") : null }; };
   const mostradas = aba === "abertas" ? abertas : notas.filter((n) => n.emissao.slice(0, 7) === mes.slice(0, 7));
   const filtradas = mostradas.filter((n) => !q || semAcento(`${n.cliente} ${n.numero} ${n.referencia ?? ""}`).includes(q));
   return (
     <>
-      <Cabecalho titulo="Notas fiscais" descricao="A emissão é feita no portal da prefeitura. Aqui fica o controle de o que emitir, enviar e receber.">
+      <Cabecalho titulo="Notas fiscais" descricao="O que emitir, enviar e receber. A emissão é no portal nacional; aqui os dados já saem prontos para copiar.">
         {aba === "todas" && <SeletorMes mes={mes} />}
         <BotaoLink href="/api/planilhas/notas-abertas" prefetch={false}>Notas em aberto (Excel)</BotaoLink>
       </Cabecalho>
@@ -63,7 +66,7 @@ export default async function Pagina({ searchParams }: PageProps<"/notas">) {
                     <td><Link className="elo" href={`/clientes/${t.cliente_id}`}>{t.cliente}</Link></td><td className="text-texto">{t.referencia}</td><td className="tabular-nums">{data(t.vencimento)}</td>
                     <td className="text-[13px] text-texto">{[t.exige_boleto && "Boleto", t.exige_relatorio && "Relatório", t.exige_cnd && "CND"].filter(Boolean).join(", ") || "Só a nota"}</td>
                     <td className="num font-medium">{reais(t.saldo)}</td>
-                    <td className="num">{pode && <RegistrarNota cliente_id={t.cliente_id} cliente={t.cliente} contrato_id={t.contrato_id} titulo_id={t.id} valor={t.saldo} emissao={`${t.vencimento.slice(0, 7)}-01`} referencia={`Serviços de ${nomeMes(somaMes(`${t.vencimento.slice(0, 7)}-01`, -1)).toLowerCase()}`} sugestao={ultima} />}</td>
+                    <td className="num">{pode && <EmitirNota cliente_id={t.cliente_id} cliente={t.cliente} contrato_id={t.contrato_id} titulo_id={t.id} valor={t.saldo} emissao={`${t.vencimento.slice(0, 7)}-01`} referencia={`Serviços de ${nomeMes(somaMes(`${t.vencimento.slice(0, 7)}-01`, -1)).toLowerCase()}`} sugestao={ultima} tomador={tomador(t.cliente_id)} />}</td>
                   </tr>
                 ))}</tbody>
               </table>
@@ -76,8 +79,8 @@ export default async function Pagina({ searchParams }: PageProps<"/notas">) {
                 <tbody>{semNota.map((r) => (
                   <tr key={r.id}>
                     <td><Link className="elo" href={`/clientes/${r.cliente_id}`}>{r.clientes.nome}</Link>{r.observacao && <span className="block text-xs text-apagado">{r.observacao}</span>}</td>
-                    <td className="tabular-nums">{documento(r.clientes.documento) || <span className="text-latao">Falta cadastrar</span>}</td><td className="tabular-nums">{data(r.data)}</td><td className="num font-medium">{reais(r.valor)}</td>
-                    <td className="num">{pode && <div className="flex justify-end gap-1.5"><RegistrarNota cliente_id={r.cliente_id} cliente={r.clientes.nome} contrato_id={r.contrato_id} recebimento_id={r.id} valor={r.valor} emissao={hoje()} referencia={r.observacao ?? "Honorários advocatícios"} sugestao={ultima} /><BotaoAcao acao={marcarRecibo} dados={{ id: r.id }} estilo="discreto">É só recibo</BotaoAcao></div>}</td>
+                    <td className="tabular-nums">{documento(r.clientes.documento) || <span className="text-aviso">Falta cadastrar</span>}</td><td className="tabular-nums">{data(r.data)}</td><td className="num font-medium">{reais(r.valor)}</td>
+                    <td className="num">{pode && <div className="flex justify-end gap-1.5"><EmitirNota cliente_id={r.cliente_id} cliente={r.clientes.nome} contrato_id={r.contrato_id} recebimento_id={r.id} valor={r.valor} emissao={hoje()} referencia={r.observacao ?? "Honorários advocatícios"} sugestao={ultima} tomador={tomador(r.cliente_id)} /><BotaoAcao acao={marcarRecibo} dados={{ id: r.id }} estilo="discreto">É só recibo</BotaoAcao></div>}</td>
                   </tr>
                 ))}</tbody>
               </table>

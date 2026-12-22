@@ -1,13 +1,25 @@
 "use server";
 
 import { Aviso, c, conferir, executar, ler, z, type Resultado } from "@/lib/acao";
+import { decodificar } from "@/lib/extrato";
+import { digitos, documento } from "@/lib/formato";
+import { lerNotaXml } from "@/lib/nota-xml";
 
 export async function registrarNota(_: Resultado, form: FormData) {
   return executar("lancar", async (db) => {
-    const d = ler(z.object({ cliente_id: c.id("cliente"), contrato_id: c.idOpcional, titulo_id: c.idOpcional, recebimento_id: c.idOpcional, numero: c.texto("número da nota"), emissao: c.data("emissão"), valor: c.valor("valor"), referencia: c.textoOpcional }), form);
     const arquivo = form.get("arquivo");
+    if (arquivo instanceof File && /\.xml$/i.test(arquivo.name)) {
+      if (arquivo.size > 1024 * 1024) throw new Aviso("O XML é grande demais para uma nota.");
+      const lidas = lerNotaXml(decodificar(await arquivo.arrayBuffer()));
+      if (lidas.length !== 1) throw new Aviso(lidas.length ? "Este XML tem várias notas. Use Subir arquivos." : "Não achei nota fiscal de serviço neste XML.");
+      const dono = conferir(await db.from("clientes").select("nome, documento").eq("id", String(form.get("cliente_id"))).single())!;
+      if (lidas[0].documento && digitos(dono.documento) && lidas[0].documento !== digitos(dono.documento)) throw new Aviso(`Esta nota é de ${lidas[0].nome ?? "outro cliente"} (${documento(lidas[0].documento)}), não de ${dono.nome}.`);
+      form.set("numero", lidas[0].numero); form.set("emissao", lidas[0].emissao); form.set("valor", String(lidas[0].valor));
+      form.delete("arquivo");
+    }
+    const d = ler(z.object({ cliente_id: c.id("cliente"), contrato_id: c.idOpcional, titulo_id: c.idOpcional, recebimento_id: c.idOpcional, numero: c.texto("número da nota"), emissao: c.data("emissão"), valor: c.valor("valor"), referencia: c.textoOpcional }), form);
     let caminho: string | null = null;
-    if (arquivo instanceof File && arquivo.size) {
+    if (arquivo instanceof File && arquivo.size && form.has("arquivo")) {
       if (arquivo.type !== "application/pdf") throw new Aviso("O arquivo da nota precisa ser PDF.");
       if (arquivo.size > 4 * 1024 * 1024) throw new Aviso("O PDF passa de 4 MB.");
       caminho = `${d.cliente_id}/${crypto.randomUUID()}.pdf`;

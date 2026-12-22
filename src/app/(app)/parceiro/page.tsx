@@ -34,7 +34,7 @@ export default async function Pagina({ searchParams }: PageProps<"/parceiro">) {
           </div>
         </Formulario></Dialogo>}
       </Cabecalho>
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><Numero rotulo="Parte nas despesas" valor={reais(despesas)} detalhe={`${divididas.length} despesas divididas`} /><Numero rotulo="Outros acertos" valor={reais(centavos(de("adicional") - de("credito")))} /><Numero rotulo="Total devido" valor={reais(devido)} /><Numero rotulo={falta <= 0 && devido > 0 ? "Quitado" : "Falta receber"} valor={reais(Math.max(0, falta))} tom={falta > 0 ? "perigo" : devido > 0 ? "ok" : undefined} /></div>
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4"><Numero rotulo="Parte nas despesas" valor={reais(despesas)} detalhe={`${divididas.length} despesas divididas`} /><Numero rotulo="Outros acertos" valor={reais(centavos(de("adicional") - de("credito")))} /><Numero rotulo="Total devido" valor={reais(devido)} /><Numero rotulo={falta <= 0 && devido > 0 ? "Quitado" : "Falta receber"} valor={reais(Math.max(0, falta))} tom={falta > 0 ? "perigo" : devido > 0 ? "ok" : undefined} /></div>
       <div className="space-y-5">
         <Cartao titulo="Despesas divididas" semMargem>{divididas.length ? (
           <table className="tabela"><thead><tr><th>Paga em</th><th>Despesa</th><th className="num">Valor total</th><th className="num">Parte</th><th className="num">Valor da parte</th></tr></thead>

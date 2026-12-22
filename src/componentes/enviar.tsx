@@ -31,7 +31,7 @@ function Conteudo({ titulo: t, cfg, automatico, documentos, tipoInicial }: Omit<
         <Campo rotulo="Por onde" dica={canal === "whatsapp" && !t.whatsapp ? "Cliente sem WhatsApp cadastrado." : canal === "email" && !t.email ? "Cliente sem e-mail cadastrado." : undefined}><Selecao name="canal" opcoes={{ whatsapp: "WhatsApp", email: "E-mail", telefone: "Falei por telefone" }} value={canal} onChange={(e) => setCanal(e.target.value)} /></Campo>
       </div>
       <Campo rotulo={canal === "telefone" ? "O que foi combinado" : "Mensagem"} className="mt-4"><Area name="mensagem" rows={9} required value={mensagem} onChange={(e) => setMensagem(e.target.value)} /></Campo>
-      {tipo === "nota" && pendencias.length > 0 && <p className="mt-3 rounded-md bg-latao-claro px-3 py-2 text-sm text-latao">Este cliente pede também: {pendencias.join(", ")}.</p>}
+      {tipo === "nota" && pendencias.length > 0 && <p className="mt-3 rounded-md bg-aviso-claro px-3 py-2 text-sm text-aviso">Este cliente pede também: {pendencias.join(", ")}.</p>}
       {canal !== "telefone" && documentos.length > 0 && (
         <fieldset className="mt-4">
           <legend className="mb-2 text-[13px] font-medium text-texto">{direto ? "Anexar documentos do cliente" : "Documentos do cliente (baixe na ficha para anexar à mão)"}</legend>

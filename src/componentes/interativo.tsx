@@ -23,9 +23,9 @@ export function Avisos({ children }: { children: ReactNode }) {
   return (
     <ContextoAviso.Provider value={avisar}>
       {children}
-      <div aria-live="polite" className="nao-imprimir pointer-events-none fixed right-4 bottom-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2">
+      <div aria-live="polite" className="nao-imprimir pointer-events-none fixed right-4 top-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2">
         {lista.map((r) => (
-          <div key={r.id} role={r.erro ? "alert" : "status"} className={clsx("pointer-events-auto flex items-start justify-between gap-3 rounded-md px-3.5 py-2.5 text-sm text-white shadow-lg", r.erro ? "bg-perigo" : "bg-verde")}>
+          <div key={r.id} role={r.erro ? "alert" : "status"} className={clsx("pointer-events-auto flex items-start justify-between gap-3 rounded-md px-3.5 py-2.5 text-sm text-white shadow-lg", r.erro ? "bg-perigo" : "bg-marca")}>
             <span>{r.texto}</span>
             <button type="button" aria-label="Fechar aviso" onClick={() => setLista((l) => l.filter((x) => x.id !== r.id))}><X size={16} /></button>
           </div>
@@ -50,7 +50,7 @@ function useResultado() {
 const FecharDialogo = createContext<(() => void) | null>(null);
 export type Acao = (anterior: Resultado, form: FormData) => Promise<Resultado>;
 
-export function Formulario({ acao, children, enviar = "Salvar", className, rodape, estilo = "primario" }: { acao: Acao; children: ReactNode; enviar?: string; className?: string; rodape?: ReactNode; estilo?: Estilo }) {
+export function Formulario({ acao, children, enviar = "Salvar", className, rodape, estilo = "primario", semBotoes }: { semBotoes?: (pendente: boolean) => ReactNode; acao: Acao; children: ReactNode; enviar?: string; className?: string; rodape?: ReactNode; estilo?: Estilo }) {
   const fechar = useContext(FecharDialogo);
   const tratar = useResultado();
   // O retorno é tratado aqui, e não num efeito: a linha da tabela que contém este formulário
@@ -73,11 +73,13 @@ export function Formulario({ acao, children, enviar = "Salvar", className, rodap
     >
       {children}
       {estado.erro && <p role="alert" className="mt-4 rounded-md bg-perigo-claro px-3 py-2 text-sm text-perigo">{estado.erro}</p>}
+      {semBotoes ? semBotoes(pendente) : (
       <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
         {rodape}
         {fechar && <button type="button" onClick={fechar} className={estiloBotao("discreto")}>Cancelar</button>}
         <button type="submit" disabled={pendente} className={estiloBotao(estilo)}>{pendente ? "Salvando…" : enviar}</button>
       </div>
+      )}
     </form>
   );
 }

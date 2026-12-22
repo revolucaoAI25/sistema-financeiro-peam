@@ -8,8 +8,8 @@ import { exigirUsuario, podeLancar } from "@/lib/sessao";
 import { banco } from "@/lib/supabase/servidor";
 import type { Despesa } from "@/lib/tipos";
 import { gerarMes } from "../receber/acoes";
-import { desfazerPagamento, excluirDespesa, pagarDespesa, situacaoRecorrente } from "./acoes";
-import { FormularioDespesa, FormularioRecorrente, PagarVarias, type Recorrente } from "./formularios";
+import { desfazerPagamento, excluirDespesa, pagarDespesa, pagarVarias, situacaoRecorrente } from "./acoes";
+import { FormularioDespesa, FormularioRecorrente, Varias, type Recorrente } from "./formularios";
 
 export const metadata: Metadata = { title: "Contas a pagar" };
 
@@ -65,11 +65,11 @@ export default async function Pagina({ searchParams }: PageProps<"/pagar">) {
         <SeletorMes mes={mes} />
         <BotaoLink href={`/api/planilhas/despesas?mes=${mes.slice(0, 7)}`} prefetch={false}>Baixar Excel</BotaoLink>
         {pode && <>
-          {abertas.length > 1 && <Dialogo botao="Pagar várias" titulo="Registrar vários pagamentos"><PagarVarias despesas={abertas.map(({ id, descricao, valor, vencimento }) => ({ id, descricao, valor, vencimento }))} contas={saidas} hoje={h} /></Dialogo>}
+          {abertas.length > 1 && <Dialogo botao="Pagar várias" titulo="Registrar vários pagamentos"><Varias acao={pagarVarias} verbo="Registrar" campoData={["pago_em", "Pago em"]} campoConta="Saiu da conta" itens={abertas.map(({ id, descricao, valor, vencimento }) => ({ id, descricao, valor, vencimento }))} contas={saidas} hoje={h} /></Dialogo>}
           <Dialogo botao="Lançar despesa" titulo="Nova despesa" estilo="primario" largo><FormularioDespesa categorias={cats} contas={saidas} parceiro={cfg.parceiro_nome} hoje={h} /></Dialogo>
         </>}
       </Cabecalho>
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Numero rotulo="Vencidas" valor={reais(soma(vencidas, (d) => d.valor))} tom={vencidas.length ? "perigo" : undefined} detalhe={plural(vencidas.length, "conta", "contas")} />
         <Numero rotulo="Vencem em 7 dias" valor={reais(soma(semana, (d) => d.valor))} detalhe={plural(semana.length, "conta", "contas")} />
         <Numero rotulo={`Pago em ${nomeMes(mes).toLowerCase()}`} valor={reais(soma(pagas, (d) => d.valor))} detalhe={plural(pagas.length, "pagamento", "pagamentos")} />

@@ -45,14 +45,14 @@ export default async function Pagina({ params, searchParams }: PageProps<"/clien
   return (
     <>
       <Cabecalho titulo={<>{c.nome} {!c.ativo && <Etiqueta>Arquivado</Etiqueta>}</>} voltar={{ href: "/clientes", texto: "Clientes" }}
-        descricao={<>{TIPOS_CLIENTE[c.tipo]} · {AREAS[c.area]}{c.documento && ` · ${documento(c.documento)}`}<br />{contato || <span className="text-latao">Sem telefone nem e-mail cadastrado</span>}{` · Prefere ${CANAIS[c.canal].replace("E-mail", "e-mail")}`}</>}>
+        descricao={<>{TIPOS_CLIENTE[c.tipo]} · {AREAS[c.area]}{c.documento && ` · ${documento(c.documento)}`}<br />{contato || <span className="text-aviso">Sem telefone nem e-mail cadastrado</span>}{` · Prefere ${CANAIS[c.canal].replace("E-mail", "e-mail")}`}</>}>
         {pode && <>
           <BotaoLink href={`/clientes/${id}/editar`}>Editar</BotaoLink>
           <BotaoLink href={`/contratos/novo?cliente=${id}`}>Novo contrato</BotaoLink>
           <BotaoLink href={`/lancar?cliente=${id}`} estilo="primario">Lançar recebimento</BotaoLink>
         </>}
       </Cabecalho>
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Numero rotulo="Já pagou" valor={reais(soma(recebimentos, (r) => r.valor))} detalhe={recebimentos.length ? `${recebimentos.length} pagamentos, último em ${data(recebimentos[0].data)}` : "Nenhum pagamento"} />
         <Numero rotulo="Em atraso" valor={reais(soma(atrasados, (t) => t.saldo))} tom={atrasados.length ? "perigo" : undefined} detalhe={atrasados.length ? `Desde ${data(atrasados[0].vencimento)}` : "Em dia"} />
         <Numero rotulo="A vencer" valor={reais(soma(abertos.filter((t) => t.situacao !== "atrasado"), (t) => t.saldo))} detalhe={plural(abertos.length - atrasados.length, "parcela", "parcelas")} />
@@ -71,8 +71,8 @@ export default async function Pagina({ params, searchParams }: PageProps<"/clien
               <Cartao key={k.id} titulo={<>{k.titulo} {k.status !== "ativo" && <Etiqueta>{k.status === "suspenso" ? "Suspenso" : "Encerrado"}</Etiqueta>}</>} acoes={pode && <BotaoLink pequeno href={`/contratos/${k.id}`}>Editar</BotaoLink>}>
                 <p className="text-sm">{MODALIDADES[k.modalidade]}{k.valor_parcela > 0 && <> de <strong className="tabular-nums">{reais(k.valor_parcela)}</strong></>}{k.modalidade === "parcelado" && ` × ${k.parcelas}${k.valor_entrada ? ` mais entrada de ${reais(k.valor_entrada)}` : ""}`}{k.modalidade !== "avulso" && `, todo dia ${k.dia_vencimento}`}</p>
                 <p className="mt-1 text-sm text-texto">{CLASSIFICACOES[k.classificacao as "honorarios"]} · {AREAS[k.area]} · {FORMAS[k.forma as "pix"]} · desde {data(k.inicio)}{k.processo && ` · ${k.processo}`}</p>
-                <p className="mt-2 text-sm text-texto">{k.contrato_distribuicao.map((d) => `${sigla.get(d.profissional_id ?? d.caixinha_id ?? "")} ${porcento(d.percentual)}`).join(" · ") || <span className="text-latao">Sem distribuição definida</span>}{k.contrato_repasses.map((r) => ` · Repasse a ${r.favorecido}: ${r.tipo === "fixo" ? reais(r.valor) : porcento(r.percentual ?? 0)}`)}</p>
-                {k.modalidade === "parcelado" && total > 0 && <div className="mt-3"><div className="h-1.5 overflow-hidden rounded-full bg-suave"><div className="h-full rounded-full bg-verde-vivo" style={{ width: `${Math.min(100, (recebido / total) * 100)}%` }} /></div><p className="mt-1 text-xs text-apagado tabular-nums">{reais(recebido)} de {reais(total)}</p></div>}
+                <p className="mt-2 text-sm text-texto">{k.contrato_distribuicao.map((d) => `${sigla.get(d.profissional_id ?? d.caixinha_id ?? "")} ${porcento(d.percentual)}`).join(" · ") || <span className="text-aviso">Sem distribuição definida</span>}{k.contrato_repasses.map((r) => ` · Repasse a ${r.favorecido}: ${r.tipo === "fixo" ? reais(r.valor) : porcento(r.percentual ?? 0)}`)}</p>
+                {k.modalidade === "parcelado" && total > 0 && <div className="mt-3"><div className="h-1.5 overflow-hidden rounded-full bg-suave"><div className="h-full rounded-full bg-marca-viva" style={{ width: `${Math.min(100, (recebido / total) * 100)}%` }} /></div><p className="mt-1 text-xs text-apagado tabular-nums">{reais(recebido)} de {reais(total)}</p></div>}
                 {k.observacoes && <p className="mt-2 text-sm whitespace-pre-line text-texto">{k.observacoes}</p>}
               </Cartao>
             );

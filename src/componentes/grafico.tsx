@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { decimal, mesCurto, nomeMes, reais } from "@/lib/formato";
 
-const CORES = { receita: "#0b8a75", despesas: "#b9790a" };
+const CORES = { receita: "#9a2560", despesas: "#b9790a" };
 export type PontoMes = { mes: string; receita: number; despesas: number };
 
 /** Colunas pareadas por mês. Passar o mouse ou focar mostra os valores; a tabela completa fica em Resultado. */

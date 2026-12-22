@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
     const doMes = (arquivos ?? []).filter((a) => { const [de, ate] = a.name.split("_"); return de <= fim && ate >= mes; });
     for (const a of doMes) {
       const { data } = await db.storage.from("documentos").download(`extratos/${conta.id}/${a.name}`);
-      if (data) zip.file(`extratos/${nomeArquivo(conta.nome)}-${a.name.split("_").slice(0, 2).join("-a-")}.ofx`, await data.arrayBuffer());
+      if (data) zip.file(`extratos/${nomeArquivo(conta.nome)}-${a.name.split("_").slice(0, 2).join("-a-")}.${a.name.split(".").pop()}`, await data.arrayBuffer());
       else faltas.push(`Extrato ${a.name} de ${conta.nome}`);
     }
   }

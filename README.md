@@ -24,6 +24,15 @@ O que faz e por quê: [docs/planejamento.md](docs/planejamento.md).
 
 A rotina diária (`/api/rotina`, 8h de Brasília) cria parcelas, despesas fixas e tarefas do mês. Só envia mensagens se isso for ligado em Configurações.
 
+## WhatsApp e e-mail (opcional)
+
+Sem configurar nada, os botões *Cobrar* e *Enviar* já abrem a mensagem pronta no WhatsApp ou no e-mail. Para o sistema enviar sozinho, com anexos, preencha na Vercel e publique de novo:
+
+- **WhatsApp** (Evolution API): crie uma instância só para o escritório, leia o QR code com o celular que vai enviar e preencha `EVOLUTION_URL`, `EVOLUTION_INSTANCIA` e `EVOLUTION_CHAVE`.
+- **E-mail**: `SMTP_HOST`, `SMTP_PORTA`, `SMTP_USUARIO`, `SMTP_SENHA` e `SMTP_REMETENTE` da caixa do escritório. Google e Microsoft pedem senha de aplicativo.
+
+Teste com um cadastro que tenha o seu próprio contato antes de ligar o envio automático em Configurações.
+
 ## Carga inicial
 
 Junte numa pasta fora do repositório as planilhas de receita e de despesas (em `.xlsx`) e um `base.json` no modelo de [docs/base.exemplo.json](docs/base.exemplo.json).
@@ -56,4 +65,6 @@ psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/regras.sql
 
 - `src/lib/calculo.ts`: motor de comissões, sem dependência de banco
 - `supabase/migrations/*_regras.sql`: operações em transação, livro automático, travas e permissões
-- `src/lib/planilhas/`: arquivos Excel
+- `src/lib/planilhas/`: leitura, carga e geração de arquivos Excel
+- `src/lib/extrato.ts` e `src/lib/propostas.ts`: leitura do extrato e sugestão do que é cada linha
+- `src/lib/subir.ts`: central de arquivos

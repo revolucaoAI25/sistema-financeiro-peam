@@ -26,7 +26,7 @@ export function EditorDistribuicao({ linhas, mudar, equipe, caixinhas, teto = 0.
       </div>
       <div className="mt-2 flex items-center justify-between gap-3 text-sm">
         <button type="button" className={estiloBotao("discreto", true)} onClick={() => mudar([...linhas, { quem: "", percentual: "", junto_salario: false }])}><Plus size={15} /> Adicionar pessoa</button>
-        <span className={total > teto + 1e-9 ? "font-medium text-latao" : "text-texto"}>
+        <span className={total > teto + 1e-9 ? "font-medium text-aviso" : "text-texto"}>
           Equipe {porcento(total)} · escritório {porcento(Math.max(0, 1 - total))}{total > teto + 1e-9 && ` (acima dos ${porcento(teto)} de costume)`}
         </span>
       </div>

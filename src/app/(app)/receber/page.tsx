@@ -4,13 +4,14 @@ import { EnviarMensagem, type DocumentoAnexo } from "@/componentes/enviar";
 import { SituacaoTitulo } from "@/componentes/etiquetas";
 import { BotaoAcao, Busca, Dialogo, Formulario, SeletorMes } from "@/componentes/interativo";
 import { Abas, BotaoLink, Cabecalho, Campo, Cartao, Moeda, Numero, Selecao, Texto, Vazio } from "@/componentes/ui";
-import { configuracao, linhas, todas } from "@/lib/dados";
+import { configuracao, contas, linhas, todas } from "@/lib/dados";
 import { emailConfigurado, whatsappConfigurado } from "@/lib/envio";
 import { data, dataCurta, decimal, fimDoMes, hoje, lerMes, nomeMes, reais, semAcento, soma, plural } from "@/lib/formato";
 import { exigirUsuario, podeLancar } from "@/lib/sessao";
 import { banco } from "@/lib/supabase/servidor";
 import type { Titulo } from "@/lib/tipos";
-import { cancelarTitulo, gerarMes, salvarTitulo } from "./acoes";
+import { Varias } from "../pagar/formularios";
+import { cancelarTitulo, gerarMes, receberVarias, salvarTitulo } from "./acoes";
 
 export const metadata: Metadata = { title: "Contas a receber" };
 
@@ -33,12 +34,14 @@ export default async function Pagina({ searchParams }: PageProps<"/receber">) {
   const docs = ids.length ? linhas<DocumentoAnexo>(await db.from("documentos").select("id, cliente_id, nome, tipo, criado_em").in("cliente_id", ids.slice(0, 200)).order("criado_em", { ascending: false }).limit(1000)) : [];
   const automatico = { whatsapp: whatsappConfigurado(), email: emailConfigurado() };
   const pode = podeLancar(u);
+  const entradas = (await contas()).filter((x) => x.ativo && x.tipo !== "custas");
   return (
     <>
       <Cabecalho titulo="Contas a receber">
         <SeletorMes mes={mes} />
         {pode && <>
           <BotaoAcao acao={gerarMes} dados={{ mes: mes.slice(0, 7) }} pequeno={false} rotulo="Cria as parcelas mensais, as despesas fixas e as tarefas do mês">Gerar {nomeMes(mes).toLowerCase()}</BotaoAcao>
+          {atrasadas.length + avencer.length > 1 && <Dialogo botao="Receber várias" titulo="Registrar vários recebimentos"><Varias acao={receberVarias} verbo="Lançar" campoData={["data", "Recebido em"]} campoConta="Entrou na conta" contas={entradas} hoje={hoje()} itens={[...atrasadas, ...avencer].map((t) => ({ id: t.id, descricao: t.cliente, detalhe: t.referencia, valor: t.saldo, vencimento: t.vencimento }))} /></Dialogo>}
           <Dialogo botao="Cobrança avulsa" titulo="Nova cobrança avulsa">
             <Formulario acao={salvarTitulo} enviar="Criar cobrança">
               <div className="grid gap-4 sm:grid-cols-2">
@@ -51,7 +54,7 @@ export default async function Pagina({ searchParams }: PageProps<"/receber">) {
           </Dialogo>
         </>}
       </Cabecalho>
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Numero rotulo="Em atraso" valor={reais(soma(atrasadas, (t) => t.saldo))} tom={atrasadas.length ? "perigo" : undefined} detalhe={plural(new Set(atrasadas.map((t) => t.cliente_id)).size, "cliente", "clientes")} />
         <Numero rotulo="Atrasadas sem cobrança" valor={atrasadas.filter((t) => !t.ultima_cobranca).length} detalhe="Ninguém falou com o cliente ainda" />
         <Numero rotulo={`Previsto em ${nomeMes(mes).toLowerCase()}`} valor={reais(soma(vivos, (t) => t.valor))} detalhe={plural(vivos.length, "parcela", "parcelas")} />

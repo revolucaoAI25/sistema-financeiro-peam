@@ -41,9 +41,9 @@ export default async function Pagina({ searchParams }: PageProps<"/contas">) {
           </Formulario></Dialogo>}
         </>}
       </Cabecalho>
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {ativas.map((x) => (
-          <Link key={x.id} href={`?conta=${x.id}&mes=${mes.slice(0, 7)}`} scroll={false} aria-current={x.id === conta.id ? "true" : undefined} className={clsx("cartao px-4 py-3.5", x.id === conta.id ? "border-verde-vivo bg-verde-claro/50" : "hover:border-verde-vivo/50")}>
+          <Link key={x.id} href={`?conta=${x.id}&mes=${mes.slice(0, 7)}`} scroll={false} aria-current={x.id === conta.id ? "true" : undefined} className={clsx("cartao px-4 py-3.5", x.id === conta.id ? "border-marca-viva bg-marca-claro/50" : "hover:border-marca-viva/50")}>
             <p className="text-[13px] text-texto">{x.nome}</p><p className={clsx("mt-1 text-xl font-semibold tabular-nums", x.saldo < 0 && "text-perigo")}>{reais(x.saldo)}</p>
             <p className="mt-0.5 text-[13px] text-apagado">{x.pendentes ? `${x.pendentes} linhas do extrato a conciliar` : x.numero ? `Ag. ${x.agencia ?? "-"} · ${x.numero}` : x.tipo === "caixa" ? "Dinheiro em espécie" : x.banco ?? ""}</p>
           </Link>
@@ -64,7 +64,7 @@ export default async function Pagina({ searchParams }: PageProps<"/contas">) {
           </tbody>
           <tfoot><tr><td colSpan={4}>Entrou {reais(soma(validos.filter((m) => m.valor > 0), (m) => m.valor))} · saiu {reais(Math.abs(soma(validos.filter((m) => m.valor < 0), (m) => m.valor)))}</td><td className="num">{reais(soma(validos, (m) => m.valor))}</td><td className="num">{reais(saldos.at(-1) ?? abertura)}</td><td /></tr></tfoot>
         </table>
-        {movimentos.length > validos.length && <p className="px-4 py-3 text-sm text-latao">{movimentos.length - validos.length} lançamentos são anteriores ao saldo inicial ({data(conta.data_saldo)}) e não entram no saldo.</p>}
+        {movimentos.length > validos.length && <p className="px-4 py-3 text-sm text-aviso">{movimentos.length - validos.length} lançamentos são anteriores ao saldo inicial ({data(conta.data_saldo)}) e não entram no saldo.</p>}
       </Cartao>
     </>
   );

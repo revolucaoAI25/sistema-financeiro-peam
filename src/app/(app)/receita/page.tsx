@@ -25,7 +25,7 @@ export default async function Pagina({ searchParams }: PageProps<"/receita">) {
         <BotaoLink href={`/api/planilhas/receita?mes=${mes.slice(0, 7)}`} prefetch={false}>Baixar Excel</BotaoLink>
         {podeLancar(u) && <BotaoLink href="/lancar" estilo="primario">Lançar recebimento</BotaoLink>}
       </Cabecalho>
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Numero rotulo={`Receita de ${nomeMes(mes).toLowerCase()}`} valor={reais(total)} detalhe={`${conta.length} recebimentos de ${new Set(conta.map((r) => r.cliente_id)).size} clientes`} />
         {areas.slice(0, 3).map((a) => { const v = soma(conta.filter((r) => r.area === a), (r) => r.valor); return <Numero key={a} rotulo={AREAS[a]} valor={reais(v)} detalhe={total ? `${porcento(v / total, 1)} do mês` : undefined} />; })}
       </div>

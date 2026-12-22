@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Formulario } from "@/componentes/interativo";
+import { Formulario, type Acao } from "@/componentes/interativo";
 import { Campo, Marcar, Moeda, Selecao, Texto } from "@/componentes/ui";
-import { centavos, decimal, lerValor, reais } from "@/lib/formato";
+import { centavos, data, decimal, lerValor, reais, semAcento, soma } from "@/lib/formato";
 import { FORMAS, GRUPOS, type Grupo } from "@/lib/rotulos";
 import type { Categoria, Conta, Despesa } from "@/lib/tipos";
-import { pagarVarias, salvarDespesa, salvarRecorrente } from "./acoes";
+import { salvarDespesa, salvarRecorrente } from "./acoes";
 
 export type Recorrente = { id: string; descricao: string; fornecedor: string | null; categoria_id: string; valor: number; valor_parceiro: number; dia_vencimento: number; forma: string; valor_variavel: boolean; inicio: string; fim: string | null; ativo: boolean };
 
@@ -77,19 +77,24 @@ export function FormularioRecorrente({ recorrente: r, categorias, parceiro, hoje
 }
 
 /** Marca várias despesas e registra o pagamento de uma vez (ex.: folha do dia 10). */
-export function PagarVarias({ despesas, contas, hoje }: { despesas: { id: string; descricao: string; valor: number; vencimento: string }[]; contas: Pick<Conta, "id" | "nome">[]; hoje: string }) {
+type Marcavel = { id: string; descricao: string; detalhe?: string; valor: number; vencimento: string };
+/** Marca várias contas (ou parcelas de clientes) e registra tudo com a mesma data. */
+export function Varias({ itens, contas, hoje, acao, verbo, campoData, campoConta }: { itens: Marcavel[]; contas: Pick<Conta, "id" | "nome">[]; hoje: string; acao: Acao; verbo: string; campoData: [string, string]; campoConta: string }) {
   const [marcadas, setMarcadas] = useState<string[]>([]);
-  const total = despesas.filter((d) => marcadas.includes(d.id)).reduce((t, d) => t + d.valor, 0);
+  const [busca, setBusca] = useState("");
+  const vistos = itens.filter((d) => semAcento(`${d.descricao} ${d.detalhe ?? ""}`).includes(semAcento(busca)));
+  const todos = vistos.length > 0 && vistos.every((d) => marcadas.includes(d.id));
   return (
-    <Formulario acao={pagarVarias} enviar={`Registrar ${marcadas.length || ""} pagamentos`.replace("  ", " ")}>
+    <Formulario acao={acao} enviar={marcadas.length ? `${verbo} ${marcadas.length} · ${reais(soma(itens.filter((d) => marcadas.includes(d.id)), (d) => d.valor))}` : verbo}>
       <input type="hidden" name="ids" value={marcadas.join(",")} />
-      <div className="mb-3 flex justify-between text-sm"><button type="button" className="elo" onClick={() => setMarcadas(marcadas.length === despesas.length ? [] : despesas.map((d) => d.id))}>{marcadas.length === despesas.length ? "Desmarcar todas" : "Marcar todas"}</button><strong className="tabular-nums">{reais(total)}</strong></div>
-      <div className="max-h-72 divide-y divide-linha/70 overflow-y-auto rounded-md border border-linha">
-        {despesas.map((d) => (
-          <label key={d.id} className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-fundo"><input type="checkbox" className="size-4 accent-verde" checked={marcadas.includes(d.id)} onChange={(e) => setMarcadas(e.target.checked ? [...marcadas, d.id] : marcadas.filter((x) => x !== d.id))} /><span className="min-w-0 flex-1 truncate">{d.descricao}</span><span className="tabular-nums">{reais(d.valor)}</span></label>
+      <div className="mb-3 flex items-center gap-3"><Texto type="search" aria-label="Buscar na lista" placeholder="Buscar" value={busca} onChange={(e) => setBusca(e.target.value)} /><button type="button" className="elo shrink-0 text-sm" onClick={() => setMarcadas(todos ? marcadas.filter((x) => !vistos.some((v) => v.id === x)) : [...new Set([...marcadas, ...vistos.map((d) => d.id)])])}>{todos ? "Desmarcar todas" : "Marcar todas"}</button></div>
+      <div className="max-h-72 divide-y divide-linha/70 overflow-y-auto rounded-lg border border-linha">
+        {vistos.map((d) => (
+          <label key={d.id} className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-fundo"><input type="checkbox" className="size-4 accent-marca" checked={marcadas.includes(d.id)} onChange={(e) => setMarcadas(e.target.checked ? [...marcadas, d.id] : marcadas.filter((x) => x !== d.id))} /><span className="min-w-0 flex-1"><span className="block truncate">{d.descricao}</span><span className={`block truncate text-xs ${d.vencimento < hoje ? "text-perigo" : "text-apagado"}`}>{d.vencimento < hoje ? "Venceu" : "Vence"} em {data(d.vencimento)}{d.detalhe && ` · ${d.detalhe}`}</span></span><span className="tabular-nums">{reais(d.valor)}</span></label>
         ))}
+        {!vistos.length && <p className="px-3 py-4 text-sm text-texto">Nada encontrado.</p>}
       </div>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2"><Campo rotulo="Pago em"><Texto name="pago_em" type="date" required defaultValue={hoje} /></Campo><Campo rotulo="Saiu da conta"><Selecao name="conta_id" opcoes={contas.map((x) => ({ valor: x.id, texto: x.nome }))} /></Campo></div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2"><Campo rotulo={campoData[1]}><Texto name={campoData[0]} type="date" required defaultValue={hoje} /></Campo><Campo rotulo={campoConta}><Selecao name="conta_id" opcoes={contas.map((x) => ({ valor: x.id, texto: x.nome }))} /></Campo></div>
     </Formulario>
   );
 }

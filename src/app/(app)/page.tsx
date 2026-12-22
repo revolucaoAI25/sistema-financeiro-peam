@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check, Plus, Upload } from "lucide-react";
 import Link from "next/link";
 import { GraficoMeses } from "@/componentes/grafico";
 import { BotaoAcao } from "@/componentes/interativo";
@@ -32,6 +32,22 @@ export default async function Painel() {
   const devedores = [...atrasados.reduce((m, t) => { const x = m.get(t.cliente_id) ?? { id: t.cliente_id, nome: t.cliente, valor: 0, dias: 0, cobrado: null as string | null }; x.valor += t.saldo; x.dias = Math.max(x.dias, t.dias_atraso); if (t.ultima_cobranca && (!x.cobrado || t.ultima_cobranca > x.cobrado)) x.cobrado = t.ultima_cobranca; return m.set(t.cliente_id, x); }, new Map<string, { id: string; nome: string; valor: number; dias: number; cobrado: string | null }>()).values()].sort((a, b) => b.valor - a.valor);
   const atual = serie.at(-1)!, passado = serie.at(-2)!;
   const conciliar = cs.reduce((t, x) => t + x.pendentes, 0);
+  // Roteiro do mês que está sendo encerrado: o anterior até fechar, depois o atual.
+  const alvo = fechado || !passado.receita ? mes : anterior, principal = cs.find((x) => x.ativo && x.tipo === "corrente");
+  const [doExtrato, pacote] = await Promise.all([
+    db.from("extrato_linhas").select("data, ignorado, movimentos(id)").eq("conta_id", principal?.id ?? "00000000-0000-0000-0000-000000000000").gte("data", alvo).lte("data", fimDoMes(alvo)).order("data", { ascending: false }).limit(1000).then((r) => linhas<{ data: string; ignorado: boolean; movimentos: { id: string }[] }>(r)),
+    db.from("tarefas").select("id, concluida_em").eq("link", "/contabilidade").gte("vencimento", somaMes(alvo, 1)).lte("vencimento", fimDoMes(somaMes(alvo, 1))).limit(1).then((r) => linhas<{ id: string; concluida_em: string | null }>(r)),
+  ]);
+  const semPar = doExtrato.filter((l) => !l.ignorado && !l.movimentos.length).length, ma = alvo.slice(0, 7), notasFaltando = semNota + antecipadas;
+  const completo = doExtrato.length > 0 && doExtrato[0].data >= somaDias(fimDoMes(alvo), -4);
+  const roteiro = [
+    { titulo: "Subir o extrato", texto: !doExtrato.length ? "Ainda não subiu" : completo ? "Mês inteiro no sistema" : `Subiu até ${dataCurta(doExtrato[0].data)}`, feito: completo, href: "/subir" },
+    { titulo: "Conferir as linhas", texto: !doExtrato.length ? "Depois do extrato" : semPar ? `${plural(semPar, "linha", "linhas")} a confirmar` : "Tudo identificado", feito: doExtrato.length > 0 && !semPar, href: `/conciliacao?mes=${ma}` },
+    { titulo: "Notas e recibos", texto: notasFaltando ? `${plural(notasFaltando, "nota falta", "notas faltam")}` : "Nenhuma pendente", feito: !notasFaltando, href: "/notas" },
+    { titulo: "Fechar comissões", texto: alvo === anterior ? "Conferir e fechar" : "No começo do próximo mês", feito: false, href: `/fechamento?mes=${ma}` },
+    { titulo: "Enviar à contabilidade", texto: pacote[0]?.concluida_em ? "Enviado" : "Baixar o pacote", feito: !!pacote[0]?.concluida_em, href: `/contabilidade?mes=${ma}` },
+  ];
+  const passo = roteiro.findIndex((r) => !r.feito);
   const n = (q: number, um: string, varios: string) => (q === 1 ? `1 ${um}` : `${q} ${varios}`);
   const fila = [
     antecipadas > 0 && { texto: `${n(antecipadas, "nota", "notas")} a emitir antes do pagamento`, href: "/notas" }, semNota > 0 && { texto: `${n(semNota, "recebimento", "recebimentos")} sem nota ou recibo`, href: "/notas" },
@@ -44,8 +60,19 @@ export default async function Painel() {
   );
   return (
     <>
-      <Cabecalho titulo={`Olá, ${u.nome.split(" ")[0]}`} descricao={new Date(`${h}T12:00:00Z`).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })} />
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <Cabecalho titulo={`Olá, ${u.nome.split(" ")[0]}`} descricao={new Date(`${h}T12:00:00Z`).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}>
+        {podeLancar(u) && <><BotaoLink href="/subir"><Upload size={16} /> Subir arquivos</BotaoLink><BotaoLink estilo="primario" href="/lancar"><Plus size={16} /> Lançar recebimento</BotaoLink></>}
+      </Cabecalho>
+      <section className="cartao mb-5 px-4 py-4">
+        <h2 className="mb-3 text-[15px] font-semibold">Roteiro de {nomeMes(alvo).toLowerCase()}</h2>
+        <ol className="grid gap-1 md:grid-cols-5">{roteiro.map((r, i) => (
+          <li key={r.titulo}><Link href={r.href} className={`flex items-start gap-3 rounded-lg p-2.5 hover:bg-suave ${i === passo ? "bg-marca-claro" : ""}`}>
+            <span className={`grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-semibold ${r.feito ? "bg-ok-claro text-ok" : i === passo ? "bg-marca text-white" : "bg-suave text-texto"}`}>{r.feito ? <Check size={15} aria-label="Feito" /> : i + 1}</span>
+            <span className="min-w-0 text-sm"><span className="block font-medium">{r.titulo}</span><span className="block text-[13px] text-texto">{r.texto}</span></span>
+          </Link></li>
+        ))}</ol>
+      </section>
+      <div className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Numero rotulo={`Receita de ${nomeMes(mes).split(" ")[0].toLowerCase()}`} valor={reais(atual.receita)} detalhe={`${nomeMes(anterior).split(" ")[0]}: ${reais(passado.receita)}`} href="/receita" />
         <Numero rotulo="A receber até o fim do mês" valor={reais(soma(doMes, (t) => t.saldo))} detalhe={plural(doMes.length, "parcela", "parcelas")} href="/receber?aba=avencer" />
         <Numero rotulo="Em atraso" valor={reais(soma(atrasados, (t) => t.saldo))} tom={atrasados.length ? "perigo" : undefined} detalhe={atrasados.length ? n(devedores.length, "cliente", "clientes") : "Ninguém devendo"} href="/receber" />
@@ -54,7 +81,7 @@ export default async function Painel() {
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_24rem]">
         <div className="min-w-0 space-y-5">
           <Cartao titulo="Receita e despesas, últimos 12 meses" acoes={<Link className="elo text-sm" href="/resultado">Ver resultado</Link>}><GraficoMeses dados={serie} /></Cartao>
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid items-start gap-5 lg:grid-cols-2">
             <Cartao titulo="Quem está devendo" semMargem acoes={devedores.length > 0 && <Link className="elo text-sm" href="/receber">Cobrar</Link>}>{devedores.length ? <table className="tabela"><tbody>{devedores.slice(0, 6).map((d) => <tr key={d.id}><td><Link className="elo" href={`/clientes/${d.id}?aba=parcelas`}>{d.nome}</Link><span className="block text-xs text-apagado">{n(d.dias, "dia", "dias")} · {d.cobrado ? `cobrado em ${dataCurta(d.cobrado)}` : "ainda não cobrado"}</span></td><td className="num font-medium">{reais(d.valor)}</td></tr>)}</tbody></table> : <Vazio>Nenhum pagamento atrasado.</Vazio>}</Cartao>
             <Cartao titulo="Próximas contas a pagar" semMargem acoes={<Link className="elo text-sm" href="/pagar">Ver todas</Link>}>{aPagar.length ? <table className="tabela"><tbody>{aPagar.slice(0, 6).map((d) => <tr key={d.id}><td>{d.descricao}<span className={`block text-xs ${d.vencimento < h ? "text-perigo" : "text-apagado"}`}>{d.vencimento < h ? "Venceu" : "Vence"} em {data(d.vencimento)}</span></td><td className="num font-medium">{reais(d.valor)}</td></tr>)}</tbody></table> : <Vazio>Nada vence nos próximos 7 dias.</Vazio>}</Cartao>
           </div>

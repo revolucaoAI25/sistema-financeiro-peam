@@ -66,7 +66,7 @@ export default async function Pagina({ searchParams }: PageProps<"/fechamento">)
             <div className={dl}><dt>Destinado à equipe ({porcento(r.parametros.teto_distribuicao)} da receita)</dt><dd>{reais(f.destinado)}</dd></div>
             <div className={`${dl} border-t border-linha`}><dt>Sobra ÷ destinado</dt><dd>{porcento(calculado)}</dd></div>
           </dl>
-          <div className="mt-3 rounded-md bg-verde-claro px-3.5 py-3 text-verde"><p className="text-sm">Todos recebem</p><p className="text-2xl font-semibold tabular-nums">{porcento(aplicado)}</p><p className="text-sm">do percentual de contrato{aplicado < 1 && `. Exemplo: 30% vira ${porcento(Math.round(0.3 * aplicado * 1e4) / 1e4)}`}</p></div>
+          <div className="mt-3 rounded-md bg-marca-claro px-3.5 py-3 text-marca"><p className="text-sm">Todos recebem</p><p className="text-2xl font-semibold tabular-nums">{porcento(aplicado)}</p><p className="text-sm">do percentual de contrato{aplicado < 1 && `. Exemplo: 30% vira ${porcento(Math.round(0.3 * aplicado * 1e4) / 1e4)}`}</p></div>
           {fechado?.motivo_fator && <p className="mt-3 text-sm text-texto">Alterado à mão: {fechado.motivo_fator}</p>}
           {!fechado && !r.parametros.fator_automatico && <p className="mt-3 text-sm text-texto">A redução automática está desligada nas regras deste mês.</p>}
           {!fechado && admin && (

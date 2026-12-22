@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "Sistema financeiro do escritório",
   robots: { index: false, follow: false },
 };
-export const viewport: Viewport = { themeColor: "#12403c" };
+export const viewport: Viewport = { themeColor: "#610635" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

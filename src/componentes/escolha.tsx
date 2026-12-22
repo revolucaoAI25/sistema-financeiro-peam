@@ -38,7 +38,7 @@ export function Escolha({ opcoes, valor, aoEscolher, nome, dica = "Digite para b
         <ul id={id} ref={lista} role="listbox" className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-linha bg-papel py-1 text-sm shadow-lg">
           {filtradas.map((o, i) => (
             <li key={o.valor} id={`${id}-${i}`} role="option" aria-selected={o.valor === valor} onMouseEnter={() => setAtivo(i)} onMouseDown={(e) => { e.preventDefault(); escolher(o); }}
-              className={clsx("cursor-pointer px-3 py-1.5", i === ativo && "bg-verde-claro")}>
+              className={clsx("cursor-pointer px-3 py-1.5", i === ativo && "bg-marca-claro")}>
               {o.texto}{o.detalhe && <span className="block text-xs text-apagado">{o.detalhe}</span>}
             </li>
           ))}

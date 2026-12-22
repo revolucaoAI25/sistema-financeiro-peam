@@ -452,7 +452,7 @@ create table tarefas_modelo (
 insert into tarefas_modelo (titulo, descricao, dia, link) values
  ('Emitir as notas antecipadas do mês','Clientes públicos que recebem a nota antes de pagar.',1,'/notas'),
  ('Enviar nota, boleto e relatório aos clientes públicos','Conferir quem exige relatório de serviços e certidões atualizadas.',2,'/receber'),
- ('Importar o extrato e conciliar o mês anterior','Baixar o OFX no site do banco.',3,'/conciliacao'),
+ ('Subir o extrato e conferir o mês anterior','Baixar no site do banco em OFX ou PDF.',3,'/subir'),
  ('Conferir despesas e parte do escritório parceiro','Tudo pago no mês anterior precisa estar lançado.',4,'/parceiro'),
  ('Fechar o mês e calcular as comissões','Conferir o fator do mês antes de fechar.',6,'/fechamento'),
  ('Enviar o pacote mensal para a contabilidade','Receita, espelho da conta, salários e comissões, extrato.',8,'/contabilidade'),

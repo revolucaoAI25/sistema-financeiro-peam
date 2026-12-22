@@ -39,14 +39,14 @@ export default async function Pagina({ searchParams }: PageProps<"/contabilidade
       <Cabecalho titulo="Contabilidade" descricao="Tudo que a contabilidade pede todo mês, num arquivo só."><SeletorMes mes={mes} /><a href={`/api/contabilidade?mes=${m}`} className={estiloBotao("primario")}>Baixar pacote de {nomeMes(mes).toLowerCase()}</a></Cabecalho>
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_22rem]">
         <Cartao titulo={faltam ? `Confira antes de enviar: ${faltam === 1 ? "falta 1 item" : `faltam ${faltam} itens`}` : "Tudo pronto para enviar"} semMargem>
-          <ul className="divide-y divide-linha/70">{itens.map((i) => <li key={i.titulo} className="flex items-start gap-3 px-4 py-3">{i.ok ? <CircleCheck size={19} className="mt-0.5 shrink-0 text-ok" aria-label="Pronto" /> : <CircleAlert size={19} className="mt-0.5 shrink-0 text-latao" aria-label="Pendente" />}<div className="min-w-0 flex-1 text-sm"><p className="font-medium">{i.titulo}</p><p className="text-texto">{i.texto}</p></div>{!i.ok && <BotaoLink pequeno href={i.href}>Resolver</BotaoLink>}</li>)}</ul>
+          <ul className="divide-y divide-linha/70">{itens.map((i) => <li key={i.titulo} className="flex items-start gap-3 px-4 py-3">{i.ok ? <CircleCheck size={19} className="mt-0.5 shrink-0 text-ok" aria-label="Pronto" /> : <CircleAlert size={19} className="mt-0.5 shrink-0 text-aviso" aria-label="Pendente" />}<div className="min-w-0 flex-1 text-sm"><p className="font-medium">{i.titulo}</p><p className="text-texto">{i.texto}</p></div>{!i.ok && <BotaoLink pequeno href={i.href}>Resolver</BotaoLink>}</li>)}</ul>
         </Cartao>
         <Cartao titulo="O que vai no pacote">
           <ul className="space-y-2 text-sm">
             {([["Planilha de receita", `/api/planilhas/receita?mes=${m}`], ["Despesas do mês", `/api/planilhas/despesas?mes=${m}`], ["Salários e comissões", `/api/planilhas/comissoes?mes=${m}`], ["Notas em aberto", "/api/planilhas/notas-abertas"], ...cs.filter((x) => x.ativo).map((x) => [`Espelho: ${x.nome}`, `/api/planilhas/espelho?conta=${x.id}&mes=${m}`])] as [string, string][]).map(([t, h]) => <li key={h}><a className="elo" href={h}>{t}</a></li>)}
-            <li className="text-texto">Extratos OFX importados no período</li><li className="text-texto">PDFs das notas emitidas no mês</li>
+            <li className="text-texto">Extratos do banco que você subiu</li><li className="text-texto">PDFs das notas emitidas no mês</li>
           </ul>
-          <p className="mt-4 text-sm text-texto">O extrato em PDF do banco continua sendo baixado no site do banco. <Link className="elo" href="/contas">Ver contas</Link></p>
+          <p className="mt-4 text-sm text-texto">Se a contabilidade pedir o extrato em PDF, suba o PDF em vez do OFX: ele vai no pacote. <Link className="elo" href="/contas">Ver contas</Link></p>
         </Cartao>
       </div>
     </>
